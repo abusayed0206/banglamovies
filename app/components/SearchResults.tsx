@@ -1,81 +1,65 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import MovieCard from "./MovieCard";
-import TvCard from "./TvCard"; // Import the TvCard component
+import TvCard from "./TvCard";
+import styles from "./Catalog.module.css";
 
 interface Media {
   id: number;
-  title?: string; // For movies
-  name?: string; // For TV shows
+  title?: string;
+  name?: string;
   poster_path: string | null;
-  release_date?: string; // For movies
-  first_air_date?: string; // For TV shows
+  release_date?: string;
+  first_air_date?: string;
 }
 
-async function getResults(query: string, type: string): Promise<Media[]> {
-  const res = await fetch(
-    `/api/search?query=${encodeURIComponent(query)}&type=${type}`,
-    { cache: "no-store" }
-  );
+type SearchState =
+  | { status: "loading" | "error" }
+  | { status: "ready"; results: Media[] };
 
-  if (!res.ok) {
-    throw new Error(
-      `Failed to fetch ${type === "movie" ? "movies" : "TV shows"}`
-    );
+export function SearchResults({ query, type }: { query: string; type: string }) {
+  const [state, setState] = useState<SearchState>({ status: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      setState({ status: "loading" });
+      try {
+        const params = new URLSearchParams({ query, type });
+        const response = await fetch(`/api/search?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Search request failed");
+
+        const data = await response.json();
+        if (!Array.isArray(data.results)) throw new Error("Invalid search response");
+        if (!controller.signal.aborted) setState({ status: "ready", results: data.results });
+      } catch {
+        if (!controller.signal.aborted) setState({ status: "error" });
+      }
+    }
+
+    void load();
+    return () => controller.abort();
+  }, [query, type]);
+
+  if (state.status === "loading") return <p className={styles.notice} role="status">খোঁজা হচ্ছে…</p>;
+  if (state.status !== "ready") {
+    return <p className={`${styles.notice} ${styles.error}`} role="alert">অনুসন্ধানে সমস্যা হয়েছে।</p>;
   }
-
-  const data = await res.json();
-
-  // Optional: Check if `data.results` exists and is an array
-  if (!Array.isArray(data.results)) {
-    throw new Error("Unexpected API response format");
-  }
-
-  return data.results as Media[];
-}
-
-
-export async function SearchResults({
-  query,
-  type,
-}: {
-  query: string;
-  type: string;
-}) {
-  const results = await getResults(query, type);
-
-  if (results.length === 0) {
-    return (
-      <p className="text-center">
-        কোন {type === "movie" ? "মুভি" : "টিভি শো"} পাওয়া যায়নি এই নামে &quot;
-        {query}&quot;
-      </p>
-    );
+  if (!state.results.length) {
+    return <p className={styles.notice}>“{query}” নামে কোনো ফল পাওয়া যায়নি।</p>;
   }
 
   return (
-    <div className="container mx-auto px-4">
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 justify-center">
-        {results.map((media) => {
-          // Conditional rendering based on media type
-          if (type === "movie") {
-            const movie = {
-              id: media.id,
-              title: media.title || "Untitled", // Fallback if title is undefined
-              poster_path: media.poster_path,
-              release_date: media.release_date || "Unknown", // Fallback if release_date is undefined
-            };
-            return <MovieCard key={movie.id} movie={movie} />;
-          } else if (type === "tv") {
-            const tv = {
-              id: media.id,
-              name: media.name || "Untitled", // Fallback if name is undefined
-              poster_path: media.poster_path,
-              first_air_date: media.first_air_date || "Unknown", // Fallback if first_air_date is undefined
-            };
-            return <TvCard key={tv.id} tv={tv} />;
-          }
-          return null; // Fallback if media type is neither
-        })}
-      </div>
+    <div className={styles.grid}>
+      {state.results.map((media) =>
+        type === "tv" ? (
+          <TvCard key={media.id} tv={{ ...media, name: media.name || "Untitled", first_air_date: media.first_air_date || "" }} />
+        ) : (
+          <MovieCard key={media.id} movie={{ ...media, title: media.title || "Untitled", release_date: media.release_date || "" }} />
+        )
+      )}
     </div>
   );
 }

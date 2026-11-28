@@ -1,32 +1,52 @@
-import React, { MouseEvent } from "react";
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { MdClose } from "react-icons/md";
+import styles from "./Catalog.module.css";
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
   title: string;
+  className?: string;
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children }) => {
-  if (!isOpen) return null;
+export default function Modal({ isOpen, onClose, children, title, className }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
-  const handleBackgroundClick = (e: MouseEvent<HTMLDivElement>) => {
-    // Ensure the click was outside the modal content
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
+  useEffect(() => {
+    const element = dialog.current;
+    if (isOpen && element && !element.open) element.showModal();
+    if (!isOpen && element?.open) element.close();
+  }, [isOpen]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-auto bg-black bg-opacity-50 flex justify-center items-center"
-      onClick={handleBackgroundClick} // Listen for clicks on the background
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      className={className ? `${styles.modal} ${className}` : styles.modal}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) {
+          onClose();
+        }
+      }}
     >
-      <div className="relative bg-white w-full h-auto max-w-[85vw] max-h-[90vh] sm:max-w-[50vw] rounded-lg overflow-auto">
-        {children}
-      </div>
-    </div>
+      <header className={styles.modalHeader}>
+        <h2 id={titleId}>{title}</h2>
+        <button className={styles.iconButton} type="button" onClick={onClose} aria-label="বন্ধ করুন">
+          <MdClose size={23} aria-hidden="true" />
+        </button>
+      </header>
+      {isOpen && children}
+    </dialog>
   );
-};
-
-export default Modal;
+}

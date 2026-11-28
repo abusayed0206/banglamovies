@@ -50,10 +50,11 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="bn">
       <body className={`${inter.className} flex flex-col min-h-screen`}>
+        <a className="skip-link" href="#main-content">মূল বিষয়বস্তুতে যান</a>
         <Navbar />
-        <main className="flex-grow">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-grow">{children}</main>
         <Footer />
       </body>
     </html>

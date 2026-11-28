@@ -1,125 +1,101 @@
-// app/imdb/page.tsx
+"use client";
 
-'use client'
-
-import { useState } from 'react'
-import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import styles from "../components/Catalog.module.css";
 
 interface MediaData {
-    id: number;
-    title: string;
-    release_date: string;
-    backdrop_path: string | null;
-    overview: string;
+  id: number;
+  title?: string;
+  name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  backdrop_path: string | null;
+  overview: string;
 }
 
-const ImdbPage = () => {
-    const [tmdbId, setTmdbId] = useState('')
-    const [type, setType] = useState('movie')
-    const [data, setData] = useState<MediaData | null>(null)
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const router = useRouter()
+export default function ImdbPage() {
+  const [imdbId, setImdbId] = useState("");
+  const [type, setType] = useState("movie");
+  const [result, setResult] = useState<{ media: MediaData; type: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
-        setLoading(true)
-        setError(null)
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    setResult(null);
 
-        try {
-            const response = await fetch(`/api/byimdbid/${type}/tt${tmdbId}`)
-            const result = await response.json()
-
-            if (response.ok) {
-                setData(result)
-            } else {
-                setError(result.error || 'An error occurred')
-            }
-        } catch (error: unknown) {
-            const errorMessage = error instanceof Error ? error.message : 'Failed to fetch data'
-            setError(errorMessage)
-        } finally {
-            setLoading(false)
-        }
+    try {
+      const id = imdbId.trim().replace(/^tt/i, "");
+      const response = await fetch(`/api/byimdbid/${type}/tt${encodeURIComponent(id)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Lookup failed.");
+      setResult({ media: data, type });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Lookup failed.");
+    } finally {
+      setLoading(false);
     }
+  }
 
-    const handlePosterClick = () => {
-        if (data) {
-            router.push(`/imdb/${type}/${data.id}`)
-        }
-    }
+  const title = result?.media.title || result?.media.name || "Untitled";
 
-    return (
-        <div className="flex text-black justify-center items-center min-h-screen bg-gray-100">
-            <div className="w-full max-w-lg p-6 bg-white rounded-lg shadow-lg">
-                <h1 className="text-2xl font-bold text-center mb-6">Search IMDb Movie or Show</h1>
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label htmlFor="type" className="block text-lg font-medium">Type</label>
-                        <select
-                            id="type"
-                            value={type}
-                            onChange={(e) => setType(e.target.value)}
-                            className="w-full mt-2 p-2 border rounded-md"
-                        >
-                            <option value="movie">Movie</option>
-                            <option value="tv">TV Show</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label htmlFor="tmdbId" className="block text-lg font-medium">TMDb ID (without tt)</label>
-                        <input
-                            id="tmdbId"
-                            type="text"
-                            value={tmdbId}
-                            onChange={(e) => setTmdbId(e.target.value)}
-                            className="w-full mt-2 p-2 border rounded-md"
-                            placeholder="Enter TMDb ID"
-                            required
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full p-2 bg-blue-500 text-white rounded-md disabled:bg-gray-400"
-                    >
-                        {loading ? 'Loading...' : 'Search'}
-                    </button>
-                </form>
-
-                {error && <p className="mt-4 text-red-500 text-center">{error}</p>}
-
-                {data && !loading && (
-                    <div className="mt-6 text-center">
-                        <h2 className="text-xl font-semibold">{data.title}</h2>
-                        <p className="text-sm text-gray-500">{data.release_date}</p>
-
-                        <div className="mt-4">
-                            <Image
-                                src={`https://image.tmdb.org/t/p/w500${data.backdrop_path}`}
-                                alt={data.title}
-                                width={500}
-                                height={256}
-                                className="w-full h-64 object-cover rounded-lg cursor-pointer"
-                                onClick={handlePosterClick}
-                            />
-
-
-                        </div>
-
-                        <div className="mt-4">
-                            <p className="text-lg font-medium">Overview</p>
-                            <p className="text-lg font-medium">{data.overview}</p>
-                        </div>
-                    </div>
+  return (
+    <div className={styles.page}>
+      <div className={styles.content}>
+        <header className={styles.heading}>
+          <h1>IMDb lookup</h1>
+        </header>
+        <div className={styles.lookup}>
+          <div className={styles.panel}>
+            <form onSubmit={handleSubmit} className={`${styles.form} ${styles.formStack}`}>
+              <label>
+                Type
+                <select value={type} onChange={(event) => setType(event.target.value)}>
+                  <option value="movie">Movie</option>
+                  <option value="tv">TV show</option>
+                </select>
+              </label>
+              <label>
+                IMDb title ID
+                <input
+                  value={imdbId}
+                  onChange={(event) => setImdbId(event.target.value)}
+                  placeholder="tt1234567"
+                  pattern="[tT]{2}[0-9]+|[0-9]+"
+                  required
+                />
+              </label>
+              <button type="submit" disabled={loading} className={styles.primary}>
+                {loading ? "Searching…" : "Search"}
+              </button>
+            </form>
+            {error && <p className={`${styles.error} mt-3`} role="alert">{error}</p>}
+          </div>
+          {result && (
+            <article className={styles.panel}>
+              <h2 className="text-2xl font-bold">{title}</h2>
+              <p className="mt-1 mb-3">{result.media.release_date || result.media.first_air_date}</p>
+              <Link href={`/imdb/${result.type}/${result.media.id}`} aria-label={`View backdrops for ${title}`}>
+                {result.media.backdrop_path && (
+                  <Image
+                    src={`https://image.tmdb.org/t/p/w500${result.media.backdrop_path}`}
+                    alt=""
+                    width={500}
+                    height={281}
+                    className={styles.resultImage}
+                  />
                 )}
-            </div>
+                <span className={`${styles.primary} mt-3`}>View backdrops</span>
+              </Link>
+              {result.media.overview && <p className={styles.overview}>{result.media.overview}</p>}
+            </article>
+          )}
         </div>
-    )
+      </div>
+    </div>
+  );
 }
-
-export default ImdbPage

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, Suspense } from "react";
 import TvCard from "@/app/components/TvCard";
+import styles from "@/app/components/Catalog.module.css";
 import { useSearchParams, useRouter } from "next/navigation";
 
 interface TV {
@@ -41,7 +42,7 @@ const TvShowList = () => {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/search?query=${encodeURIComponent(searchQuery)}`);
+      router.push(`/search?query=${encodeURIComponent(searchQuery)}&type=tv`);
     }
   };
 
@@ -84,69 +85,58 @@ const TvShowList = () => {
     return pages;
   };
 
-  if (loading)
-    return <div className="text-center py-10">টিভি শো লোড হচ্ছে........</div>;
-  if (error)
-    return <div className="text-center py-10 text-red-500">{error}</div>;
-
   return (
-    <div className="justify-center mx-auto px-4">
-      <div className="text-center text-xl font-bold mt-4">
-        <form onSubmit={handleSearch} className="flex justify-center mb-4">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="খুঁজুন"
-            className="px-4 py-2 w-64 text-black rounded-l-lg border-2 border-gray-300 focus:outline-none focus:border-blue-500"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2 bg-blue-500 text-white rounded-r-lg hover:bg-blue-600 transition-colors"
-          >
-            খুঁজুন
-          </button>
-        </form>
-      </div>
-      <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-8 gap-4 mx-auto">
-        {tvShows.map((tv) => (
-          <TvCard key={tv.id} tv={tv} />
-        ))}
-      </div>
-
-      <div className="flex justify-center mt-4">
-        {getPaginationNumbers().map((page) => (
-          <button
-            key={page}
-            onClick={() => handlePagination(page)}
-            className={`mx-1 px-3 py-1 border rounded ${
-              currentPage === page
-                ? "bg-blue-500 text-white"
-                : "bg-white text-black"
-            }`}
-          >
-            {convertToBengaliDigits(page)}
-          </button>
-        ))}
-        {currentPage < totalPages && (
-          <button
-            onClick={() => handlePagination(currentPage + 1)}
-            className="mx-1 px-3 py-1 border rounded bg-blue-500 text-white"
-          >
-            পরের পাতা
-          </button>
-        )}
-      </div>
+    <div className={styles.content}>
+      <header className={styles.heading}>
+        <h1>টিভি শো</h1>
+      </header>
+      <form onSubmit={handleSearch} role="search" className={styles.form}>
+        <input
+          type="search"
+          aria-label="নাম দিয়ে খুঁজুন"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="নাম দিয়ে খুঁজুন"
+        />
+        <button type="submit" className={styles.primary}>খুঁজুন</button>
+      </form>
+      {loading ? (
+        <p className={styles.notice} role="status">লোড হচ্ছে…</p>
+      ) : error ? (
+        <p className={`${styles.notice} ${styles.error}`} role="alert">{error}</p>
+      ) : (
+        <>
+          <div className={styles.grid}>
+            {tvShows.map((item) => <TvCard key={item.id} tv={item} />)}
+          </div>
+          <nav className={styles.pagination} aria-label="পাতা নির্বাচন">
+            {getPaginationNumbers().map((page) => (
+              <button
+                key={page}
+                onClick={() => handlePagination(page)}
+                aria-current={currentPage === page ? "page" : undefined}
+              >
+                {convertToBengaliDigits(page)}
+              </button>
+            ))}
+            {currentPage < totalPages && (
+              <button onClick={() => handlePagination(currentPage + 1)}>
+                পরের পাতা
+              </button>
+            )}
+          </nav>
+        </>
+      )}
     </div>
   );
 };
 
-const HomePage: React.FC = () => {
+export default function CatalogPage() {
   return (
-    <Suspense fallback={<div>লোড হচ্ছে ....</div>}>
-      <TvShowList />
-    </Suspense>
+    <div className={styles.page}>
+      <Suspense fallback={<p className={styles.notice} role="status">লোড হচ্ছে…</p>}>
+        <TvShowList />
+      </Suspense>
+    </div>
   );
-};
-
-export default HomePage;
+}
