@@ -32,8 +32,8 @@ export async function GET(
     const inData = data.results?.IN || {};
 
     return NextResponse.json(inData);
-  } catch (error) {
-    console.error("Error fetching watch providers:", error);
+  } catch {
+    console.error("Error fetching watch providers");
     return NextResponse.json(
       { error: "Failed to fetch watch providers" },
       { status: 500 }

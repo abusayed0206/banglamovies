@@ -1,51 +1,49 @@
-// getAccessToken.js
+import "dotenv/config";
+import { open, unlink } from "node:fs/promises";
 
-// remember: token normally expire in 3 month. in every 3 month you need to genarate access token and replace to environment variable in project settings.
+const { TRAKT_CODE, TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET, REDIRECT_URI } = process.env;
+const outputPath = ".env.trakt.local";
 
-import dotenv from "dotenv";
-import axios from "axios";
+async function exchangeToken() {
+  if (!TRAKT_CODE || !TRAKT_CLIENT_ID || !TRAKT_CLIENT_SECRET) {
+    throw new Error("Set TRAKT_CODE, TRAKT_CLIENT_ID and TRAKT_CLIENT_SECRET before running this script.");
+  }
 
-dotenv.config();
+  const output = await open(outputPath, "wx", 0o600);
+  let saved = false;
+  try {
+    const response = await fetch("https://api.trakt.tv/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: TRAKT_CODE,
+        client_id: TRAKT_CLIENT_ID,
+        client_secret: TRAKT_CLIENT_SECRET,
+        redirect_uri: REDIRECT_URI || "urn:ietf:wg:oauth:2.0:oob",
+        grant_type: "authorization_code",
+      }),
+    });
+    if (!response.ok) throw new Error(`Trakt token exchange returned HTTP ${response.status}.`);
 
-// # go to this link first and you will get the TRAKT_CODE: https://trakt.tv/oauth/authorize?client_id=[client_id]&redirect_uri=urn%3Aietf%3Awg%3Aoauth%3A2.0%3Aoob&response_type=code
-
-// Load the environment variables
-const code = "4d80e9db"; // Authorization code
-const client_id = "you_client_id"; // Client IDs
-const client_secret = "your_client_secret"; // Client Secret
-const redirect_uri = "urn:ietf:wg:oauth:2.0:oob"; // Or your specific redirect URI
-const grant_type = "authorization_code"; // Grant type (fixed)
-
-if (!code || !client_id || !client_secret) {
-  console.error("Missing required vars");
-  process.exit(1);
+    const { access_token, refresh_token } = await response.json();
+    const isToken = (value) => typeof value === "string" && /^[A-Za-z0-9._~-]+$/.test(value);
+    if (!isToken(access_token) || !isToken(refresh_token)) {
+      throw new Error("Trakt returned an invalid token response.");
+    }
+    await output.writeFile(`TRAKT_ACCESS_TOKEN=${access_token}\nTRAKT_REFRESH_TOKEN=${refresh_token}\n`);
+    saved = true;
+  } finally {
+    await output.close();
+    if (!saved) await unlink(outputPath);
+  }
+  console.log(`Trakt credentials saved to ${outputPath}.`);
 }
 
-// Prepare the request payload with consistent variable names
-const requestBody = {
-  code, // Authorization code
-  client_id, // Trakt Client ID
-  client_secret, // Trakt Client Secret
-  redirect_uri, // Redirect URI
-  grant_type, // Grant type
-};
-
-// Make the POST request to retrieve the access token
-axios
-  .post("https://api.trakt.tv/oauth/token", requestBody, {
-    headers: {
-      "Content-Type": "application/json",
-    },
-  })
-  .then((response) => {
-    console.log("Access Token:", response.data.access_token);
-    console.log("Refresh Token:", response.data.refresh_token);
-    console.log("Token Type:", response.data.token_type);
-    console.log("Expires In:", response.data.expires_in);
-  })
-  .catch((error) => {
-    console.error(
-      "Error fetching access token:",
-      error.response ? error.response.data : error.message
-    );
-  });
+exchangeToken().catch((error) => {
+  console.error(error.code === "EEXIST"
+    ? `${outputPath} already exists. Move it before requesting new credentials.`
+    : /^Set TRAKT_CODE|^Trakt token exchange returned HTTP|^Trakt returned an invalid token response/.test(error.message)
+      ? error.message
+      : "Trakt token exchange failed.");
+  process.exitCode = 1;
+});

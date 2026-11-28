@@ -1,17 +1,30 @@
-# 🎬 বাংলা চলচ্চিত্রের TMDB Wrapper
+# বাংলা চলচ্চিত্র
 
-**এই ব্রাঞ্চ টা ক্লাউডফ্লেয়ার পেজে ডেপ্লয় করছি। সো, এখানের ডাইনামিক পেজগুলায় EDGE runtime যুক্ত আছে।**
-**এই ব্রাঞ্চে টিভি শো যুক্ত করছি।**
+বাংলা সিনেমা ও টিভি সিরিজ খোঁজার সংগ্রহশালা। চলচ্চিত্র, সিরিজ ও পর্বের তথ্য আসে [TMDB](https://www.themoviedb.org/) থেকে।
 
-## 🙏 কৃতজ্ঞতা স্বীকার
+হোমপেজ ও `/trakt`-এ সাঈদের ব্যক্তিগত দেখার পরিসংখ্যান এবং সাম্প্রতিক ইতিহাস রয়েছে। [Trakt ট্র্যাকার](https://trakt.sayed.app/docs) প্রতি ২৪ ঘণ্টায় ডেটা হালনাগাদ করে।
 
-বিশেষ কৃতজ্ঞতা টিএমডিবি (The Movie Database) এর প্রতি! এই প্রজেক্টের সাথে টিএমডিবি-এর কোনো সরাসরি সম্পর্ক নেই।  
-এই প্রজেক্টে ব্যবহৃত সকল তথ্য টিএমডিবি থেকে আনা হয়েছে, এবং ডেটার মালিকানা আমাদের নয়।
+## লোকাল ডেভেলপমেন্ট
 
-<div align="center">
-  <a href="https://www.themoviedb.org/">
-    <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg" alt="TMDB Logo" width="150"/>
-  </a>
-</div>
+```sh
+npm ci
+npm run dev
+```
 
-> **Disclaimer**: This product uses the TMDB API but is not endorsed or certified by TMDB. All data provided by TMDB.
+ব্রাউজারে [http://localhost:3000](http://localhost:3000) খুলুন। লাইভ ক্যাটালগের জন্য `.env.local`-এ `TMDB_API_KEY` দিন। চলচ্চিত্র ও সিরিজের ব্যক্তিগত Trakt ইতিহাস দেখাতে `TRAKT_CLIENT_ID` ও `TRAKT_ACCESS_TOKEN` দিন। হোমপেজ ও `/trakt`-এর পরিসংখ্যান পাবলিক ট্র্যাকার API ব্যবহার করে।
+
+```sh
+npm run lint
+npm run build
+```
+
+## Cloudflare Pages
+
+- বিল্ড কমান্ড `npx @cloudflare/next-on-pages@1`
+- আউটপুট ডিরেক্টরি `.vercel/output/static`
+- Preview ও Production উভয় পরিবেশে `nodejs_compat` সক্রিয় রাখুন।
+- API কী ও টোকেন [encrypted secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets) হিসেবে রাখুন।
+
+## কৃতজ্ঞতা
+
+এই সাইট TMDB API ব্যবহার করে। TMDB এই সাইটকে অনুমোদন বা প্রত্যয়ন করেনি।

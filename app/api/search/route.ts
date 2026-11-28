@@ -36,8 +36,8 @@ export async function GET(request: Request) {
 
     const data = await response.json();
     return NextResponse.json(data);
-  } catch (error) {
-    console.error("Error fetching from TMDB:", error);
+  } catch {
+    console.error("Error fetching from TMDB");
     return NextResponse.json(
       { error: `Failed to fetch ${type}s` },
       { status: 500 }

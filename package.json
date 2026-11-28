@@ -9,27 +9,28 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@cloudflare/next-on-pages": "^1.13.5",
-    "@dvcol/trakt-http-client": "^1.4.16",
-    "axios": "^1.7.7",
     "bang-utils": "^1.0.1",
-    "dotenv": "^16.4.5",
-    "limiter": "^2.1.0",
+    "dotenv": "^16.6.1",
     "next": "14.2.35",
     "react": "^18",
     "react-dom": "^18",
-    "react-icons": "^5.3.0",
-    "react-query": "^3.39.3"
+    "react-icons": "^5.7.0"
   },
   "devDependencies": {
-    "@types/axios": "^0.9.36",
-    "@types/node": "20.16.10",
-    "@types/react": "18.3.10",
-    "@types/react-dom": "^18",
+    "@cloudflare/next-on-pages": "1.13.15",
+    "@types/node": "20.19.43",
+    "@types/react": "18.3.32",
+    "@types/react-dom": "18.3.7",
     "eslint": "^8",
-    "eslint-config-next": "14.2.13",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "eslint-config-next": "15.5.29",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    },
+    "tar": "^7.5.22"
   }
 }

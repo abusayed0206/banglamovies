@@ -113,7 +113,6 @@ export default function TraktStats({ detailed = false }: { detailed?: boolean })
             ))}
           </dl>
           <p className="mb-1 mt-3 text-xs leading-relaxed text-slate-300">
-            পরিসংখ্যান হালনাগাদ <time dateTime={stats.data.fetchedAt}>{date.format(new Date(stats.data.fetchedAt))}</time>।
             টিভির হিসাবে বিশেষ পর্ব বাদ দেওয়া হয়েছে।
           </p>
           {detailed && (

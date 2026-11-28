@@ -37,8 +37,8 @@ export async function GET(
     };
 
     return NextResponse.json(movieData);
-  } catch (error) {
-    console.error("Error fetching movie details:", error);
+  } catch {
+    console.error("Error fetching movie details");
     return NextResponse.json(
       { error: "Failed to fetch movie details" },
       { status: 500 }

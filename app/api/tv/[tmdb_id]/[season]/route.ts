@@ -23,8 +23,8 @@ export async function GET(
 
     const data = await response.json();
     return NextResponse.json(data);
-  } catch (error) {
-    console.error("Error fetching season details:", error);
+  } catch {
+    console.error("Error fetching season details");
     return NextResponse.json(
       { error: "Failed to fetch season details" },
       { status: 500 }

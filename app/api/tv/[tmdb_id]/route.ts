@@ -37,8 +37,8 @@ export async function GET(
     };
 
     return NextResponse.json(tvShowData);
-  } catch (error) {
-    console.error("Error fetching TV show details:", error);
+  } catch {
+    console.error("Error fetching TV show details");
     return NextResponse.json(
       { error: "Failed to fetch TV show details" },
       { status: 500 }
